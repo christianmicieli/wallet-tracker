@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Soldi — Entrate, Uscite e Mesi</title>
-  <meta name="description" content="Gestisci facilmente totale disponibile, entrate, uscite, categorie personalizzate e movimenti mese per mese su Mac e iPhone." />
+  <title>Wallet Tracker — Budget, Entrate e Spese</title>
+  <meta name="description" content="Gestisci facilmente totale disponibile, entrate, uscite, budget mensile in % e movimenti mese per mese su iPhone, Android e Mac." />
 
   <!-- PWA & iOS Safari Web App support -->
   <link rel="manifest" href="./manifest.webmanifest" />
-  <meta name="theme-color" id="meta-theme-light" media="(prefers-color-scheme: light)" content="#f5f5f7" />
-  <meta name="theme-color" id="meta-theme-dark" media="(prefers-color-scheme: dark)" content="#0b0b0f" />
+  <meta name="theme-color" id="meta-theme-light" media="(prefers-color-scheme: light)" content="#eef3fb" />
+  <meta name="theme-color" id="meta-theme-dark" media="(prefers-color-scheme: dark)" content="#060913" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Soldi" />
+  <meta name="apple-mobile-web-app-title" content="Wallet Tracker" />
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
 
@@ -36,6 +36,12 @@
         </nav>
 
         <div class="topbar-actions">
+          <button type="button" class="icon-btn" id="style-toggle-btn" aria-label="Cambia stile interfaccia" title="Stile: Liquid Glass / Terminale">
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="16 18 22 12 16 6"></polyline>
+              <polyline points="8 6 2 12 8 18"></polyline>
+            </svg>
+          </button>
           <button type="button" class="icon-btn" id="theme-toggle-btn" aria-label="Cambia tema" title="Cambia tema">
             <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="4"></circle>
@@ -289,8 +295,21 @@
 
           <div class="settings-row">
             <div class="settings-info">
-              <strong>Tema interfaccia</strong>
-              <small>Segui il dispositivo o scegli manualmente</small>
+              <strong>Stile interfaccia</strong>
+              <small>Apple Liquid Glass (predefinito) o Terminale coder</small>
+            </div>
+            <div class="settings-control">
+              <select id="style-select" class="select-control" aria-label="Stile interfaccia">
+                <option value="liquid">Liquid Glass</option>
+                <option value="terminal">Terminale</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-info">
+              <strong>Tema colore</strong>
+              <small>Segui il dispositivo o scegli chiaro / scuro</small>
             </div>
             <div class="settings-control">
               <select id="theme-select" class="select-control" aria-label="Tema interfaccia">
@@ -298,6 +317,16 @@
                 <option value="light">Chiaro</option>
                 <option value="dark">Scuro</option>
               </select>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-info">
+              <strong>Memoria protetta</strong>
+              <small id="storage-status-text">Doppia copia locale (IndexedDB + cache browser)</small>
+            </div>
+            <div class="settings-control">
+              <span class="storage-badge" id="storage-badge">Attiva</span>
             </div>
           </div>
 

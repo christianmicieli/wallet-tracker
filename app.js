@@ -207,7 +207,8 @@
     budget: structuredClone(DEFAULT_BUDGET),
     settings: {
       initialBalanceCents: 0,
-      theme: 'system'
+      theme: 'system',
+      style: 'liquid' // 'liquid' | 'terminal'
     },
     budgetView: {
       year: nowYM.year,
@@ -245,7 +246,84 @@
     monthPickerYear: nowYM.year
   };
 
-  // ---- Storage ----
+  // ---- Storage (Dual localStorage + IndexedDB + Persistent Storage) ----
+  const IDB_NAME = 'WalletTrackerDB';
+  const IDB_VERSION = 1;
+  const IDB_STORE = 'kv';
+  let idbPromise = null;
+
+  function openDurableDB() {
+    if (!('indexedDB' in window)) return Promise.resolve(null);
+    if (idbPromise) return idbPromise;
+    idbPromise = new Promise((resolve) => {
+      try {
+        const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+    return idbPromise;
+  }
+
+  function idbSet(key, value) {
+    openDurableDB().then((db) => {
+      if (!db) return;
+      try {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(value, key);
+      } catch {
+        // Ignore quota or private-mode errors
+      }
+    });
+  }
+
+  function idbGet(key) {
+    return openDurableDB().then(
+      (db) =>
+        new Promise((resolve) => {
+          if (!db) {
+            resolve(undefined);
+            return;
+          }
+          try {
+            const tx = db.transaction(IDB_STORE, 'readonly');
+            const req = tx.objectStore(IDB_STORE).get(key);
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(undefined);
+          } catch {
+            resolve(undefined);
+          }
+        })
+    );
+  }
+
+  function persistKey(key, value) {
+    const serialized = JSON.stringify(value);
+    try {
+      localStorage.setItem(key, serialized);
+    } catch {
+      // Fallback safely to IndexedDB if localStorage is full/blocked
+    }
+    idbSet(key, serialized);
+  }
+
+  function normalizeSettings(raw) {
+    const parsed = raw && typeof raw === 'object' ? raw : {};
+    return {
+      initialBalanceCents: Number.isFinite(parsed.initialBalanceCents) ? parsed.initialBalanceCents : 0,
+      theme: ['system', 'light', 'dark'].includes(parsed.theme) ? parsed.theme : 'system',
+      style: ['liquid', 'terminal'].includes(parsed.style) ? parsed.style : 'liquid'
+    };
+  }
+
   function normalizeBudget(raw) {
     if (!raw || typeof raw !== 'object' || !Array.isArray(raw.buckets) || raw.buckets.length === 0) {
       return structuredClone(DEFAULT_BUDGET);
@@ -283,39 +361,117 @@
       }
 
       if (rawSet) {
-        const parsed = JSON.parse(rawSet);
-        state.settings = {
-          initialBalanceCents: Number.isFinite(parsed.initialBalanceCents) ? parsed.initialBalanceCents : 0,
-          theme: ['system', 'light', 'dark'].includes(parsed.theme) ? parsed.theme : 'system'
-        };
+        state.settings = normalizeSettings(JSON.parse(rawSet));
       }
 
       state.budget = rawBudget ? normalizeBudget(JSON.parse(rawBudget)) : structuredClone(DEFAULT_BUDGET);
     } catch {
       state.transactions = [];
       state.categories = structuredClone(DEFAULT_CATEGORIES);
-      state.settings = { initialBalanceCents: 0, theme: 'system' };
+      state.settings = { initialBalanceCents: 0, theme: 'system', style: 'liquid' };
       state.budget = structuredClone(DEFAULT_BUDGET);
     }
   }
 
   function saveTransactions() {
-    localStorage.setItem(STORAGE_KEYS.transactions, JSON.stringify(state.transactions));
+    persistKey(STORAGE_KEYS.transactions, state.transactions);
   }
 
   function saveCategories() {
-    localStorage.setItem(STORAGE_KEYS.categories, JSON.stringify(state.categories));
+    persistKey(STORAGE_KEYS.categories, state.categories);
   }
 
   function saveSettings() {
-    localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(state.settings));
+    persistKey(STORAGE_KEYS.settings, state.settings);
   }
 
   function saveBudget() {
-    localStorage.setItem(STORAGE_KEYS.budget, JSON.stringify(state.budget));
+    persistKey(STORAGE_KEYS.budget, state.budget);
   }
 
-  // ---- Theme ----
+  async function hydrateFromDurableStorage() {
+    const keys = [
+      STORAGE_KEYS.transactions,
+      STORAGE_KEYS.categories,
+      STORAGE_KEYS.settings,
+      STORAGE_KEYS.budget
+    ];
+    let restoredAny = false;
+
+    for (const key of keys) {
+      let lsVal = null;
+      try {
+        lsVal = localStorage.getItem(key);
+      } catch {
+        lsVal = null;
+      }
+
+      if (lsVal !== null) {
+        idbSet(key, lsVal);
+        continue;
+      }
+
+      const idbVal = await idbGet(key);
+      if (typeof idbVal === 'string') {
+        try {
+          const parsed = JSON.parse(idbVal);
+          if (key === STORAGE_KEYS.transactions && Array.isArray(parsed)) {
+            state.transactions = parsed;
+            if (parsed.length > 0) restoredAny = true;
+          } else if (key === STORAGE_KEYS.categories && Array.isArray(parsed) && parsed.length > 0) {
+            state.categories = parsed;
+          } else if (key === STORAGE_KEYS.settings) {
+            state.settings = normalizeSettings(parsed);
+          } else if (key === STORAGE_KEYS.budget) {
+            state.budget = normalizeBudget(parsed);
+          }
+          try {
+            localStorage.setItem(key, idbVal);
+          } catch {
+            // Ignore
+          }
+        } catch {
+          // Ignore malformed entry
+        }
+      }
+    }
+
+    if (restoredAny) {
+      applyTheme();
+      render();
+      showToast('Dati ripristinati dalla memoria sicura');
+    }
+  }
+
+  async function initStoragePersistence() {
+    const statusText = document.getElementById('storage-status-text');
+    const badge = document.getElementById('storage-badge');
+    if (!statusText || !badge) return;
+
+    let persisted = false;
+    try {
+      if (navigator.storage && typeof navigator.storage.persisted === 'function') {
+        persisted = await navigator.storage.persisted();
+        if (!persisted && typeof navigator.storage.persist === 'function') {
+          persisted = await navigator.storage.persist();
+        }
+      }
+    } catch {
+      persisted = false;
+    }
+
+    if (persisted) {
+      statusText.textContent = 'IndexedDB + Locale · Archiviazione persistente bloccata contro la pulizia';
+      badge.textContent = 'Protetta';
+      badge.classList.remove('is-warn');
+    } else {
+      statusText.textContent = 'Doppia copia (IndexedDB + Locale) · Consigliato export periodico';
+      badge.textContent = 'Doppia copia';
+      badge.classList.add('is-warn');
+    }
+  }
+
+  // ---- Theme & Visual Style ----
   const systemDarkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
   function updateThemeColorMeta(color) {
@@ -328,9 +484,19 @@
 
   function applyTheme() {
     const theme = state.settings.theme;
-    const isDark = theme === 'dark' || (theme === 'system' && Boolean(systemDarkQuery && systemDarkQuery.matches));
-    const bgColor = isDark ? '#0b0b0f' : '#f5f5f7';
+    const style = state.settings.style || 'liquid';
+    const isDark = style === 'terminal'
+      ? theme !== 'light'
+      : (theme === 'dark' || (theme === 'system' && Boolean(systemDarkQuery && systemDarkQuery.matches)));
 
+    let bgColor = '#eef3fb';
+    if (style === 'terminal') {
+      bgColor = isDark ? '#070b0f' : '#f3f6fa';
+    } else {
+      bgColor = isDark ? '#060913' : '#eef3fb';
+    }
+
+    document.documentElement.setAttribute('data-style', style);
     if (theme === 'system') {
       document.documentElement.removeAttribute('data-theme');
     } else {
@@ -345,8 +511,12 @@
 
     updateThemeColorMeta(bgColor);
 
-    const sel = document.getElementById('theme-select');
-    if (sel) sel.value = theme;
+    const selTheme = document.getElementById('theme-select');
+    if (selTheme) selTheme.value = theme;
+    const selStyle = document.getElementById('style-select');
+    if (selStyle) selStyle.value = style;
+    const styleBtn = document.getElementById('style-toggle-btn');
+    if (styleBtn) styleBtn.classList.toggle('is-active', style === 'terminal');
   }
 
   if (systemDarkQuery && typeof systemDarkQuery.addEventListener === 'function') {
@@ -357,14 +527,22 @@
 
   function cycleTheme() {
     const labels = { system: 'Tema automatico', light: 'Tema chiaro', dark: 'Tema scuro' };
-    // Alterna sempre tra chiaro e scuro in base a ciò che si vede ora
-    // (l'opzione "automatico" resta selezionabile dalle impostazioni).
+    const style = state.settings.style || 'liquid';
     const t = state.settings.theme;
-    const isDarkNow = t === 'dark' || (t === 'system' && Boolean(systemDarkQuery && systemDarkQuery.matches));
+    const isDarkNow = style === 'terminal'
+      ? t !== 'light'
+      : (t === 'dark' || (t === 'system' && Boolean(systemDarkQuery && systemDarkQuery.matches)));
     state.settings.theme = isDarkNow ? 'light' : 'dark';
     saveSettings();
     applyTheme();
     showToast(labels[state.settings.theme]);
+  }
+
+  function cycleStyle() {
+    state.settings.style = state.settings.style === 'terminal' ? 'liquid' : 'terminal';
+    saveSettings();
+    applyTheme();
+    showToast(state.settings.style === 'terminal' ? 'Stile Terminale attivato' : 'Stile Liquid Glass attivato');
   }
 
   // ---- Data Selectors ----
@@ -1793,7 +1971,7 @@
   }
 
   // ---- Export / Import / Reset ----
-  function exportBackup() {
+  async function exportBackup() {
     const payload = {
       version: 2,
       exportedAt: new Date().toISOString(),
@@ -1802,11 +1980,28 @@
       settings: state.settings,
       budget: state.budget
     };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const jsonStr = JSON.stringify(payload, null, 2);
+    const filename = `wallet-tracker-backup-${todayLocalISO()}.json`;
+    const file = new File([jsonStr], filename, { type: 'application/json' });
+
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({
+          files: [file],
+          title: 'Backup Wallet Tracker'
+        });
+        showToast('Backup salvato / condiviso');
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+
+    const blob = new Blob([jsonStr], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `soldi-backup-${todayLocalISO()}.json`;
+    a.download = filename;
     a.click();
     URL.revokeObjectURL(url);
     showToast('Backup esportato');
@@ -1829,14 +2024,7 @@
             state.transactions = parsed.transactions;
             state.categories = parsed.categories.length > 0 ? parsed.categories : structuredClone(DEFAULT_CATEGORIES);
             if (parsed.settings) {
-              state.settings = {
-                initialBalanceCents: Number.isFinite(parsed.settings.initialBalanceCents)
-                  ? parsed.settings.initialBalanceCents
-                  : 0,
-                theme: ['system', 'light', 'dark'].includes(parsed.settings.theme)
-                  ? parsed.settings.theme
-                  : state.settings.theme
-              };
+              state.settings = normalizeSettings(parsed.settings);
             }
             if (parsed.budget) {
               state.budget = normalizeBudget(parsed.budget);
@@ -1900,7 +2088,14 @@
       setView('months');
     });
 
-    // Theme
+    // Theme & Style
+    document.getElementById('style-toggle-btn').addEventListener('click', cycleStyle);
+    document.getElementById('style-select').addEventListener('change', (e) => {
+      state.settings.style = ['liquid', 'terminal'].includes(e.target.value) ? e.target.value : 'liquid';
+      saveSettings();
+      applyTheme();
+      showToast(state.settings.style === 'terminal' ? 'Stile Terminale attivato' : 'Stile Liquid Glass attivato');
+    });
     document.getElementById('theme-toggle-btn').addEventListener('click', cycleTheme);
     document.getElementById('theme-select').addEventListener('change', (e) => {
       state.settings.theme = e.target.value;
@@ -2142,5 +2337,7 @@
   applyTheme();
   bindEvents();
   render();
+  hydrateFromDurableStorage();
+  initStoragePersistence();
   registerSW();
 })();

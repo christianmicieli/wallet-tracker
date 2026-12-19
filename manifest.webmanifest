@@ -1,11 +1,11 @@
 {
-  "name": "Soldi — Gestione Spese",
-  "short_name": "Soldi",
-  "description": "Webapp semplice per Mac e iPhone per tenere traccia di entrate, uscite e spese mese per mese.",
+  "name": "Wallet Tracker — Budget & Spese",
+  "short_name": "Wallet Tracker",
+  "description": "Gestisci totale disponibile, entrate, uscite, budget mensile in % e spese mese per mese su iPhone, Android e Mac.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0b0b0f",
-  "theme_color": "#0f172a",
+  "background_color": "#060913",
+  "theme_color": "#007aff",
   "lang": "it",
   "icons": [
     {
