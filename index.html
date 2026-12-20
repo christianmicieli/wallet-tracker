@@ -32,7 +32,7 @@
           <button type="button" class="nav-pill is-active" data-view="home">Panoramica</button>
           <button type="button" class="nav-pill" data-view="budget">Budget</button>
           <button type="button" class="nav-pill" data-view="months">Mesi</button>
-          <button type="button" class="nav-pill" data-view="categories">Categorie</button>
+          <button type="button" class="nav-pill" data-view="categories">Impostazioni</button>
         </nav>
 
         <div class="topbar-actions">
@@ -238,61 +238,17 @@
         <div id="month-transactions-list" class="transactions-container"></div>
       </section>
 
-      <!-- VIEW 3: CATEGORIE & IMPOSTAZIONI -->
+      <!-- VIEW 3: IMPOSTAZIONI & CATEGORIE -->
       <section id="view-categories" class="view" aria-labelledby="categories-heading" hidden>
         <div class="page-head">
-          <h1 id="categories-heading">Categorie</h1>
-          <button type="button" class="primary-btn small-btn" id="btn-new-category">+ Nuova categoria</button>
+          <h1 id="categories-heading">Impostazioni</h1>
         </div>
 
-        <div class="segmented-control full-width" role="tablist" aria-label="Tipo di categoria">
-          <button type="button" class="seg-btn is-active" data-cat-tab="expense">Categorie Uscite</button>
-          <button type="button" class="seg-btn" data-cat-tab="income">Categorie Entrate</button>
-        </div>
-
-        <div id="categories-manage-list" class="card list-card"></div>
-
-        <!-- Settings & Backup Card -->
-        <div class="section-header mt-lg">
-          <h2>Impostazioni e Backup</h2>
+        <div class="section-header mt-sm">
+          <h2>Aspetto e Colore</h2>
         </div>
 
         <div class="card settings-card">
-          <div class="settings-row">
-            <div class="settings-info">
-              <strong>Saldo iniziale</strong>
-              <small>Importo base prima dei movimenti registrati</small>
-            </div>
-            <div class="settings-control">
-              <button type="button" class="secondary-btn" id="btn-edit-initial-balance">
-                <span id="initial-balance-display">€ 0,00</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="settings-row">
-            <div class="settings-info">
-              <strong>Esporta backup (JSON)</strong>
-              <small>Salva o trasferisci i dati tra Mac e iPhone</small>
-            </div>
-            <div class="settings-control">
-              <button type="button" class="secondary-btn" id="btn-export-json">Esporta</button>
-            </div>
-          </div>
-
-          <div class="settings-row">
-            <div class="settings-info">
-              <strong>Importa backup (JSON)</strong>
-              <small>Ripristina movimenti e categorie da file</small>
-            </div>
-            <div class="settings-control">
-              <label class="secondary-btn file-btn">
-                Importa
-                <input type="file" id="input-import-json" accept="application/json,.json" hidden />
-              </label>
-            </div>
-          </div>
-
           <div class="settings-row">
             <div class="settings-info">
               <strong>Stile interfaccia</strong>
@@ -320,6 +276,38 @@
             </div>
           </div>
 
+          <div class="settings-row settings-row-stack">
+            <div class="settings-info">
+              <strong>Colore accento</strong>
+              <small>Scegli il colore principale dell'app (predefinito Blu Apple)</small>
+            </div>
+            <div class="accent-picker-row">
+              <div id="accent-color-grid" class="color-grid"></div>
+              <label class="accent-custom-label" title="Colore personalizzato">
+                <input type="color" id="accent-custom-input" value="#007aff" aria-label="Colore accento personalizzato" />
+                <span>Altro</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-header mt-lg">
+          <h2>Dati e Backup</h2>
+        </div>
+
+        <div class="card settings-card">
+          <div class="settings-row">
+            <div class="settings-info">
+              <strong>Saldo iniziale</strong>
+              <small>Importo base prima dei movimenti registrati</small>
+            </div>
+            <div class="settings-control">
+              <button type="button" class="secondary-btn" id="btn-edit-initial-balance">
+                <span id="initial-balance-display">€ 0,00</span>
+              </button>
+            </div>
+          </div>
+
           <div class="settings-row">
             <div class="settings-info">
               <strong>Memoria protetta</strong>
@@ -327,6 +315,29 @@
             </div>
             <div class="settings-control">
               <span class="storage-badge" id="storage-badge">Attiva</span>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-info">
+              <strong>Esporta backup (JSON)</strong>
+              <small>Salva o trasferisci i dati tra Mac e iPhone</small>
+            </div>
+            <div class="settings-control">
+              <button type="button" class="secondary-btn" id="btn-export-json">Esporta</button>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-info">
+              <strong>Importa backup (JSON)</strong>
+              <small>Ripristina movimenti e categorie da file</small>
+            </div>
+            <div class="settings-control">
+              <label class="secondary-btn file-btn">
+                Importa
+                <input type="file" id="input-import-json" accept="application/json,.json" hidden />
+              </label>
             </div>
           </div>
 
@@ -340,6 +351,18 @@
             </div>
           </div>
         </div>
+
+        <div class="section-header mt-lg">
+          <h2>Categorie</h2>
+          <button type="button" class="primary-btn small-btn" id="btn-new-category">+ Nuova categoria</button>
+        </div>
+
+        <div class="segmented-control full-width" role="tablist" aria-label="Tipo di categoria">
+          <button type="button" class="seg-btn is-active" data-cat-tab="expense">Categorie Uscite</button>
+          <button type="button" class="seg-btn" data-cat-tab="income">Categorie Entrate</button>
+        </div>
+
+        <div id="categories-manage-list" class="card list-card"></div>
       </section>
     </main>
 
@@ -368,9 +391,10 @@
       </button>
       <button type="button" class="tab-item" data-view="categories">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4 6h16M4 12h16M4 18h10"></path>
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"></path>
         </svg>
-        <span>Categorie</span>
+        <span>Impostazioni</span>
       </button>
     </nav>
   </div>
