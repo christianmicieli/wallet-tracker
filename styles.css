@@ -145,6 +145,7 @@
 :root[data-style="terminal"] .month-switcher-card,
 :root[data-style="terminal"] .summary-card,
 :root[data-style="terminal"] .budget-bucket-card,
+:root[data-style="terminal"] .bottom-tabbar,
 :root[data-style="terminal"] .modal-sheet {
   border-width: 1.5px;
   box-shadow: 3px 3px 0 var(--pixel-shadow);
@@ -1327,15 +1328,9 @@ button {
     border-radius: 999px;
   }
 
+  /* Terminal: dock fluttuante spigoloso, stessa posizione del tema default */
   :root[data-style="terminal"] .bottom-tabbar {
-    left: 0;
-    right: 0;
-    bottom: 0;
     border-radius: 0;
-    border-left: none;
-    border-right: none;
-    border-bottom: none;
-    padding: 8px max(12px, env(safe-area-inset-right, 0px)) calc(8px + var(--safe-bottom)) max(12px, env(safe-area-inset-left, 0px));
   }
 
   /* Spazio in fondo ai contenuti, così la tabbar non copre nulla */
