@@ -482,6 +482,26 @@
     document.head.appendChild(meta);
   }
 
+  // iOS 26+ ignora theme-color nelle web app installate: il colore della barra di stato
+  // viene preso da un elemento fixed in cima alla pagina e riletto quando quell'elemento
+  // viene aggiunto o rimosso, non quando cambia colore. Quindi lo ricreiamo.
+  let statusStripTimer = null;
+  function refreshStatusBar() {
+    clearTimeout(statusStripTimer);
+    document.getElementById('status-strip')?.remove();
+    statusStripTimer = setTimeout(() => {
+      const strip = document.createElement('div');
+      strip.id = 'status-strip';
+      strip.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(strip);
+    }, 50);
+  }
+
+  // Il tema di iOS può cambiare mentre l'app è in background
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') refreshStatusBar();
+  });
+
   function applyTheme() {
     const theme = state.settings.theme;
     const style = state.settings.style || 'liquid';
@@ -505,6 +525,7 @@
     }
 
     updateThemeColorMeta(bgColor);
+    refreshStatusBar();
 
     const selTheme = document.getElementById('theme-select');
     if (selTheme) selTheme.value = theme;

@@ -272,6 +272,21 @@ button {
   background-size: 24px 24px;
 }
 
+/* Striscia invisibile da cui iOS legge il colore della barra di stato.
+   Deve essere alta più di 10px; background-clip: text fa sì che non disegni nulla. */
+#status-strip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 11px;
+  z-index: 2147483647;
+  pointer-events: none;
+  background-color: var(--bg);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
 /* Topbar */
 .topbar {
   position: relative;
