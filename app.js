@@ -489,12 +489,7 @@
       ? theme !== 'light'
       : (theme === 'dark' || (theme === 'system' && Boolean(systemDarkQuery && systemDarkQuery.matches)));
 
-    let bgColor = '#eef3fb';
-    if (style === 'terminal') {
-      bgColor = isDark ? '#070b0f' : '#f3f6fa';
-    } else {
-      bgColor = isDark ? '#060913' : '#eef3fb';
-    }
+    const bgColor = isDark ? '#000000' : '#ffffff';
 
     document.documentElement.setAttribute('data-style', style);
     if (theme === 'system') {
