@@ -219,7 +219,8 @@
       year: nowYM.year,
       month: nowYM.month,
       filterType: 'all', // 'all' | 'expense' | 'income'
-      filterCategoryId: null
+      filterCategoryId: null,
+      searchQuery: ''
     },
     categoriesTab: 'expense', // 'expense' | 'income'
     txModal: {
@@ -864,11 +865,21 @@
       btn.classList.toggle('is-active', btn.dataset.filter === filterType);
     });
 
-    // Apply type + category filter
+    // Apply type + category + search filter
+    const q = (state.monthsView.searchQuery || '').trim().toLowerCase();
+    const clearSearchBtn = document.getElementById('month-search-clear');
+    if (clearSearchBtn) clearSearchBtn.hidden = !q;
+
     const filtered = monthTx.filter((tx) => {
       if (filterType !== 'all' && tx.type !== filterType) return false;
       if (state.monthsView.filterCategoryId && tx.categoryId !== state.monthsView.filterCategoryId) {
         return false;
+      }
+      if (q) {
+        const cat = getCategoryById(tx.categoryId);
+        const catName = (cat ? cat.name : (tx.categoryFallbackName || '')).toLowerCase();
+        const noteText = (tx.note || '').toLowerCase();
+        if (!catName.includes(q) && !noteText.includes(q)) return false;
       }
       return true;
     });
@@ -876,8 +887,8 @@
     renderGroupedTransactions(
       document.getElementById('month-transactions-list'),
       filtered,
-      `Nessun movimento a ${MONTH_NAMES[month]} ${year}`,
-      'Usa i pulsanti "+ Entrata" o "- Uscita" qui sopra o cambia mensilità.'
+      q ? 'Nessun risultato trovato' : `Nessun movimento a ${MONTH_NAMES[month]} ${year}`,
+      q ? 'Prova con una parola diversa o pulisci la ricerca.' : 'Usa i pulsanti "+ Entrata" o "- Uscita" qui sopra o cambia mensilità.'
     );
   }
 
@@ -1153,9 +1164,9 @@
     const pillsWrap = document.getElementById('budget-stats-pills');
     pillsWrap.innerHTML = '';
 
-    const addPill = (text) => {
+    const addPill = (text, extraClass = '') => {
       const span = document.createElement('span');
-      span.className = 'budget-stat-pill';
+      span.className = `budget-stat-pill${extraClass ? ` ${extraClass}` : ''}`;
       span.textContent = text;
       pillsWrap.appendChild(span);
     };
@@ -1167,6 +1178,18 @@
     }
     if (unmappedSpentCents > 0) {
       addPill(`Altre spese: ${formatCents(unmappedSpentCents)}`);
+    }
+
+    const curYM = currentYearMonth();
+    if (year === curYM.year && month === curYM.month && totalBudgetCents > 0) {
+      const today = new Date();
+      const lastDay = new Date(year, month + 1, 0).getDate();
+      const daysLeft = Math.max(1, lastDay - today.getDate() + 1);
+      const baseRemCents = (protectedStats.length > 0 && spendableAllocCents > 0)
+        ? spendableRemCents
+        : totalRemCents;
+      const dailySafeCents = Math.max(0, Math.round(baseRemCents / daysLeft));
+      addPill(`Oggi: ${formatCents(dailySafeCents)}/g (${daysLeft}g)`, 'is-daily');
     }
 
     // Allocation sum warning (if != 100%)
@@ -2147,6 +2170,18 @@
     });
     document.getElementById('month-picker-trigger').addEventListener('click', openMonthPicker);
 
+    const monthSearchInput = document.getElementById('month-search-input');
+    monthSearchInput.addEventListener('input', (e) => {
+      state.monthsView.searchQuery = e.target.value;
+      renderMonths();
+    });
+    document.getElementById('month-search-clear').addEventListener('click', () => {
+      state.monthsView.searchQuery = '';
+      monthSearchInput.value = '';
+      renderMonths();
+      monthSearchInput.focus();
+    });
+
     document.querySelectorAll('[data-filter]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.monthsView.filterType = btn.dataset.filter;
@@ -2348,6 +2383,108 @@
     });
   }
 
+  // ---- PWA Install Helper (Android native prompt + iPhone Safari guide) ----
+  function initInstallPrompt() {
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches
+      || window.navigator.standalone === true;
+    const banner = document.getElementById('install-banner');
+    const bannerTitle = document.getElementById('install-banner-title');
+    const bannerDesc = document.getElementById('install-banner-desc');
+    const bannerBtn = document.getElementById('install-banner-btn');
+    const bannerClose = document.getElementById('install-banner-close');
+    const settingsRow = document.getElementById('settings-install-row');
+    const settingsDesc = document.getElementById('settings-install-desc');
+    const settingsBtn = document.getElementById('btn-settings-install');
+
+    if (isStandalone) {
+      if (banner) banner.hidden = true;
+      if (settingsRow) settingsRow.hidden = true;
+      return;
+    }
+
+    const ua = navigator.userAgent || '';
+    const isIOS = /iPhone|iPad|iPod/i.test(ua);
+    const isInAppBrowser = /FBAN|FBAV|Instagram|WhatsApp|Line|Twitter|Snapchat/i.test(ua);
+    const dismissed = localStorage.getItem('soldi_install_dismissed_v1') === '1';
+    let deferredPrompt = null;
+
+    const triggerAndroidInstall = async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const choice = await deferredPrompt.userChoice.catch(() => null);
+      if (choice && choice.outcome === 'accepted') {
+        if (banner) banner.hidden = true;
+        if (settingsRow) settingsRow.hidden = true;
+        showToast('Wallet Tracker installata!');
+      }
+      deferredPrompt = null;
+    };
+
+    if (bannerClose) {
+      bannerClose.addEventListener('click', () => {
+        if (banner) banner.hidden = true;
+        try {
+          localStorage.setItem('soldi_install_dismissed_v1', '1');
+        } catch {
+          // Ignore
+        }
+      });
+    }
+
+    if (isIOS) {
+      if (settingsRow) {
+        settingsRow.hidden = false;
+        settingsDesc.textContent = isInAppBrowser
+          ? 'Apri questo link in Safari → Condividi ↑ → Aggiungi a Home'
+          : 'In Safari tocca Condividi ↑ → Aggiungi alla schermata Home';
+        settingsBtn.textContent = 'Come fare';
+        settingsBtn.addEventListener('click', () => {
+          openConfirmModal(
+            'Installa su iPhone',
+            isInAppBrowser
+              ? 'Stai usando un browser interno (es. WhatsApp/Instagram). Apri questo link in Safari, poi tocca Condividi (quadrato con freccia in su) e scegli "Aggiungi alla schermata Home".'
+              : 'Tocca il pulsante Condividi di Safari (quadrato con freccia verso l’alto) e seleziona "Aggiungi alla schermata Home".',
+            () => {}
+          );
+        });
+      }
+
+      if (!dismissed && banner) {
+        bannerTitle.textContent = 'Installa su iPhone';
+        bannerDesc.textContent = isInAppBrowser
+          ? 'Apri in Safari per installarla sulla Home'
+          : 'Tocca Condividi ↑ → Aggiungi a Home';
+        bannerBtn.hidden = true;
+        banner.hidden = false;
+      }
+      return;
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (settingsRow) {
+        settingsRow.hidden = false;
+        settingsDesc.textContent = 'Installa l’app sul dispositivo senza Play Store';
+        settingsBtn.textContent = 'Installa';
+        settingsBtn.onclick = triggerAndroidInstall;
+      }
+      if (!dismissed && banner) {
+        bannerTitle.textContent = 'Installa Wallet Tracker';
+        bannerDesc.textContent = 'Apri a schermo intero e funziona anche offline';
+        bannerBtn.hidden = false;
+        bannerBtn.onclick = triggerAndroidInstall;
+        banner.hidden = false;
+      }
+    });
+
+    window.addEventListener('appinstalled', () => {
+      if (banner) banner.hidden = true;
+      if (settingsRow) settingsRow.hidden = true;
+      deferredPrompt = null;
+    });
+  }
+
   // ---- Init ----
   loadState();
   applyTheme();
@@ -2355,5 +2492,6 @@
   render();
   hydrateFromDurableStorage();
   initStoragePersistence();
+  initInstallPrompt();
   registerSW();
 })();

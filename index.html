@@ -54,6 +54,21 @@
 
     <!-- Main Content Area -->
     <main class="main-content">
+      <!-- PWA Install Banner (shown only in browser when not installed) -->
+      <div class="install-banner" id="install-banner" hidden>
+        <div class="install-banner-info">
+          <img src="./icons/icon-192.png" alt="" class="install-banner-icon" />
+          <div class="install-banner-text">
+            <strong id="install-banner-title">Installa Wallet Tracker</strong>
+            <small id="install-banner-desc">Usala come app a schermo intero e offline</small>
+          </div>
+        </div>
+        <div class="install-banner-actions">
+          <button type="button" class="primary-btn small-btn" id="install-banner-btn" hidden>Installa</button>
+          <button type="button" class="close-btn" id="install-banner-close" aria-label="Nascondi banner">✕</button>
+        </div>
+      </div>
+
       <!-- VIEW 1: PANORAMICA (Home) -->
       <section id="view-home" class="view is-active" aria-labelledby="home-balance-label">
         <!-- Hero Balance Card -->
@@ -234,6 +249,16 @@
           </div>
         </div>
 
+        <!-- Quick Search in Selected Month -->
+        <div class="search-bar-wrap">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <input type="search" id="month-search-input" class="search-input" placeholder="Cerca per nota o categoria..." autocomplete="off" />
+          <button type="button" class="search-clear-btn" id="month-search-clear" aria-label="Pulisci ricerca" hidden>✕</button>
+        </div>
+
         <!-- Month Transaction List -->
         <div id="month-transactions-list" class="transactions-container"></div>
       </section>
@@ -324,6 +349,16 @@
                 Importa
                 <input type="file" id="input-import-json" accept="application/json,.json" hidden />
               </label>
+            </div>
+          </div>
+
+          <div class="settings-row" id="settings-install-row" hidden>
+            <div class="settings-info">
+              <strong>Installa sul telefono</strong>
+              <small id="settings-install-desc">Aggiungi Wallet Tracker alla schermata Home</small>
+            </div>
+            <div class="settings-control">
+              <button type="button" class="primary-btn small-btn" id="btn-settings-install">Installa</button>
             </div>
           </div>
 
